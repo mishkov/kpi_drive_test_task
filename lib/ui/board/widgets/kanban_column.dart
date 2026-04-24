@@ -139,7 +139,7 @@ class _DraggableTaskCard extends StatelessWidget {
       320.0,
     );
 
-    return LongPressDraggable<_DragTaskPayload>(
+    return Draggable<_DragTaskPayload>(
       data: payload,
       feedback: Material(
         color: Colors.transparent,
