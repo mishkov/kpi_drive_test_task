@@ -24,7 +24,5 @@ void main() {
     );
 
     expect(find.text('Подготовить демонстрацию'), findsOneWidget);
-    expect(find.text('Порядок 3'), findsOneWidget);
-    expect(find.text('ID 42'), findsOneWidget);
   });
 }

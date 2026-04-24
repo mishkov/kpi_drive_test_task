@@ -7,7 +7,7 @@ import '../../../models/board_column.dart';
 import '../../../models/task_item.dart';
 import 'task_card.dart';
 
-class KanbanColumn extends StatelessWidget {
+class KanbanColumn extends StatefulWidget {
   const KanbanColumn({
     required this.column,
     required this.columnIndex,
@@ -23,52 +23,146 @@ class KanbanColumn extends StatelessWidget {
   onMove;
 
   @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceMuted.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: CustomScrollView(
-        slivers: [
-          PinnedHeaderSliver(child: _PinnedSummary(column: column)),
-          if (isLoading && column.tasks.isEmpty)
-            const SliverFillRemaining(
-              hasScrollBody: false,
-              child: _ColumnLoader(),
-            )
-          else
-            SliverList(
-              delegate: SliverChildListDelegate.fixed([
-                _DropTarget(
-                  oldColumnIndex: columnIndex,
-                  newColumnIndex: columnIndex,
-                  newItemIndex: 0,
-                  onMove: onMove,
-                ),
-                for (
-                  var itemIndex = 0;
-                  itemIndex < column.tasks.length;
-                  itemIndex++
-                ) ...[
-                  _DraggableTaskCard(
-                    task: column.tasks[itemIndex],
-                    columnIndex: columnIndex,
-                    itemIndex: itemIndex,
-                  ),
-                  _DropTarget(
-                    oldColumnIndex: columnIndex,
-                    newColumnIndex: columnIndex,
-                    newItemIndex: itemIndex + 1,
-                    onMove: onMove,
-                  ),
-                ],
-              ]),
-            ),
-        ],
-      ),
+  State<KanbanColumn> createState() => _KanbanColumnState();
+}
+
+class _KanbanColumnState extends State<KanbanColumn> {
+  late List<GlobalKey> _itemKeys;
+  int? _hoverIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    _itemKeys = _buildItemKeys();
+  }
+
+  @override
+  void didUpdateWidget(covariant KanbanColumn oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.column.tasks.length != widget.column.tasks.length) {
+      _itemKeys = _buildItemKeys();
+    }
+  }
+
+  List<GlobalKey> _buildItemKeys() {
+    return List<GlobalKey>.generate(
+      widget.column.tasks.length,
+      (_) => GlobalKey(),
+      growable: false,
     );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DragTarget<_DragTaskPayload>(
+      onWillAcceptWithDetails: (details) {
+        final nextIndex = _calculateInsertIndex(details.offset);
+        final isSameSlot =
+            details.data.columnIndex == widget.columnIndex &&
+            (details.data.itemIndex == nextIndex ||
+                details.data.itemIndex + 1 == nextIndex);
+
+        setState(() {
+          _hoverIndex = isSameSlot ? null : nextIndex;
+        });
+
+        return !isSameSlot;
+      },
+      onMove: (details) {
+        final nextIndex = _calculateInsertIndex(details.offset);
+        if (_hoverIndex != nextIndex) {
+          setState(() => _hoverIndex = nextIndex);
+        }
+      },
+      onLeave: (_) {
+        if (_hoverIndex != null) {
+          setState(() => _hoverIndex = null);
+        }
+      },
+      onAcceptWithDetails: (details) {
+        final insertIndex =
+            _hoverIndex ?? _calculateInsertIndex(details.offset);
+        setState(() => _hoverIndex = null);
+        widget.onMove(
+          details.data.columnIndex,
+          details.data.itemIndex,
+          widget.columnIndex,
+          insertIndex,
+        );
+      },
+      builder: (context, candidateData, rejectedData) {
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppColors.surfaceMuted.withValues(alpha: 0.96),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: candidateData.isNotEmpty
+                  ? AppColors.primary
+                  : AppColors.line,
+            ),
+          ),
+          child: CustomScrollView(
+            slivers: [
+              PinnedHeaderSliver(child: _PinnedSummary(column: widget.column)),
+              if (widget.isLoading && widget.column.tasks.isEmpty)
+                const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: _ColumnLoader(),
+                )
+              else
+                SliverList(
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    if (index.isEven) {
+                      final insertIndex = index ~/ 2;
+                      return _InsertionIndicator(
+                        isVisible: _hoverIndex == insertIndex,
+                      );
+                    }
+
+                    final itemIndex = index ~/ 2;
+                    final task = widget.column.tasks[itemIndex];
+
+                    return KeyedSubtree(
+                      key: _itemKeys[itemIndex],
+                      child: _DraggableTaskCard(
+                        task: task,
+                        columnIndex: widget.columnIndex,
+                        itemIndex: itemIndex,
+                      ),
+                    );
+                  }, childCount: widget.column.tasks.length * 2 + 1),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  int _calculateInsertIndex(Offset globalOffset) {
+    if (widget.column.tasks.isEmpty) {
+      return 0;
+    }
+
+    for (var index = 0; index < _itemKeys.length; index++) {
+      final context = _itemKeys[index].currentContext;
+      if (context == null) {
+        continue;
+      }
+
+      final renderBox = context.findRenderObject() as RenderBox?;
+      if (renderBox == null || !renderBox.attached || !renderBox.hasSize) {
+        continue;
+      }
+
+      final topLeft = renderBox.localToGlobal(Offset.zero);
+      final midpoint = topLeft.dy + renderBox.size.height / 2;
+      if (globalOffset.dy < midpoint) {
+        return index;
+      }
+    }
+
+    return widget.column.tasks.length;
   }
 }
 
@@ -87,28 +181,35 @@ class _PinnedSummary extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-        child: Row(
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              margin: const EdgeInsets.only(top: 6),
-              height: 10,
-              width: 10,
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                column.title,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.text,
-                  height: 1.25,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  margin: const EdgeInsets.only(top: 6),
+                  height: 10,
+                  width: 10,
+                  decoration: const BoxDecoration(
+                    color: AppColors.primary,
+                    shape: BoxShape.circle,
+                  ),
                 ),
-              ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    column.title,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: AppColors.text,
+                      height: 1.25,
+                    ),
+                  ),
+                ),
+              ],
             ),
+            const SizedBox(height: 8),
+            Chip(label: Text('${column.tasksCount} задач')),
           ],
         ),
       ),
@@ -154,74 +255,26 @@ class _DraggableTaskCard extends StatelessWidget {
   }
 }
 
-class _DropTarget extends StatefulWidget {
-  const _DropTarget({
-    required this.oldColumnIndex,
-    required this.newColumnIndex,
-    required this.newItemIndex,
-    required this.onMove,
-  });
+class _InsertionIndicator extends StatelessWidget {
+  const _InsertionIndicator({required this.isVisible});
 
-  final int oldColumnIndex;
-  final int newColumnIndex;
-  final int newItemIndex;
-  final void Function(int oldColumn, int oldItem, int newColumn, int newItem)
-  onMove;
-
-  @override
-  State<_DropTarget> createState() => _DropTargetState();
-}
-
-class _DropTargetState extends State<_DropTarget> {
-  bool _isActive = false;
+  final bool isVisible;
 
   @override
   Widget build(BuildContext context) {
-    return DragTarget<_DragTaskPayload>(
-      onWillAcceptWithDetails: (details) {
-        final payload = details.data;
-        final isSameColumn = payload.columnIndex == widget.newColumnIndex;
-        final isSameSlot =
-            isSameColumn &&
-            (payload.itemIndex == widget.newItemIndex ||
-                payload.itemIndex + 1 == widget.newItemIndex);
-
-        final canAccept = !isSameSlot;
-        setState(() => _isActive = canAccept);
-        return canAccept;
-      },
-      onLeave: (_) {
-        if (_isActive) {
-          setState(() => _isActive = false);
-        }
-      },
-      onAcceptWithDetails: (details) {
-        setState(() => _isActive = false);
-        widget.onMove(
-          details.data.columnIndex,
-          details.data.itemIndex,
-          widget.newColumnIndex,
-          widget.newItemIndex,
-        );
-      },
-      builder: (context, candidateData, rejectedData) {
-        final visible = _isActive || candidateData.isNotEmpty;
-
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
-          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-          height: visible ? 18 : 4,
-          decoration: BoxDecoration(
-            color: visible
-                ? AppColors.primary.withValues(alpha: 0.16)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(999),
-            border: visible
-                ? Border.all(color: AppColors.primary, width: 1.2)
-                : null,
-          ),
-        );
-      },
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 140),
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+      height: isVisible ? 18 : 4,
+      decoration: BoxDecoration(
+        color: isVisible
+            ? AppColors.primary.withValues(alpha: 0.16)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(999),
+        border: isVisible
+            ? Border.all(color: AppColors.primary, width: 1.2)
+            : null,
+      ),
     );
   }
 }
