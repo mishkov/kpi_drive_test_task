@@ -34,7 +34,7 @@ class BoardPage extends StatelessWidget {
               scrolledUnderElevation: 0,
               titleSpacing: 20,
               title: Text(
-                'KPI Drive Kanban Test Task',
+                'Канбан-доска KPI Drive',
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
                   color: AppColors.text,
                   fontWeight: FontWeight.w800,
@@ -87,6 +87,7 @@ class BoardPage extends StatelessWidget {
   ) async {
     final nextRange = await showDateRangePicker(
       context: context,
+      locale: const Locale('ru'),
       firstDate: DateTime(2024),
       lastDate: DateTime(2030, 12, 31),
       initialDateRange: initialRange,
