@@ -7,7 +7,7 @@ class AppTheme {
   const AppTheme._();
 
   static ThemeData build() {
-    final base = ThemeData(
+    final baseTheme = ThemeData(
       useMaterial3: true,
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primary,
@@ -19,10 +19,10 @@ class AppTheme {
     );
 
     final textTheme = GoogleFonts.manropeTextTheme(
-      base.textTheme,
+      baseTheme.textTheme,
     ).apply(bodyColor: AppColors.text, displayColor: AppColors.primaryDark);
 
-    return base.copyWith(
+    return baseTheme.copyWith(
       scaffoldBackgroundColor: AppColors.background,
       canvasColor: AppColors.background,
       dividerColor: AppColors.line,
@@ -52,7 +52,7 @@ class AppTheme {
           side: const BorderSide(color: AppColors.line),
         ),
       ),
-      chipTheme: base.chipTheme.copyWith(
+      chipTheme: baseTheme.chipTheme.copyWith(
         color: WidgetStateProperty.resolveWith((_) => AppColors.surfaceSoft),
         side: const BorderSide(color: AppColors.line),
         labelStyle: textTheme.labelMedium?.copyWith(
