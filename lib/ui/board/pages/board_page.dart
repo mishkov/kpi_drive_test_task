@@ -63,20 +63,17 @@ class BoardPage extends StatelessWidget {
                 const SizedBox(width: 12),
               ],
             ),
-            body: SafeArea(
-              top: false,
-              child: BoardView(
-                onMove: (oldColumn, oldItem, newColumn, newItem) {
-                  context.read<BoardBloc>().add(
-                    BoardTaskMoved(
-                      oldColumnIndex: oldColumn,
-                      oldItemIndex: oldItem,
-                      newColumnIndex: newColumn,
-                      newItemIndex: newItem,
-                    ),
-                  );
-                },
-              ),
+            body: BoardView(
+              onMove: (oldColumn, oldItem, newColumn, newItem) {
+                context.read<BoardBloc>().add(
+                  BoardTaskMoved(
+                    oldColumnIndex: oldColumn,
+                    oldItemIndex: oldItem,
+                    newColumnIndex: newColumn,
+                    newItemIndex: newItem,
+                  ),
+                );
+              },
             ),
           );
         },

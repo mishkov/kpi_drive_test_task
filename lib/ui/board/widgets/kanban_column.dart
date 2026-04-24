@@ -27,7 +27,7 @@ class KanbanColumn extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surfaceMuted.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.line),
       ),
       child: CustomScrollView(
@@ -80,53 +80,36 @@ class _PinnedSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.surfaceMuted.withValues(alpha: 0.98),
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: 0.98),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.lineBright),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    margin: const EdgeInsets.only(top: 6),
-                    height: 10,
-                    width: 10,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.55),
-                          blurRadius: 14,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      column.title,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: AppColors.text,
-                        height: 1.25,
-                      ),
-                    ),
-                  ),
-                ],
+      decoration: BoxDecoration(
+        color: AppColors.surfaceMuted.withValues(alpha: 0.98),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              margin: const EdgeInsets.only(top: 6),
+              height: 10,
+              width: 10,
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                shape: BoxShape.circle,
               ),
-              const SizedBox(height: 10),
-              Chip(label: Text('${column.tasksCount} задач')),
-            ],
-          ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                column.title,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: AppColors.text,
+                  height: 1.25,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -227,7 +210,7 @@ class _DropTargetState extends State<_DropTarget> {
         return AnimatedContainer(
           duration: const Duration(milliseconds: 140),
           margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-          height: visible ? 18 : 6,
+          height: visible ? 18 : 4,
           decoration: BoxDecoration(
             color: visible
                 ? AppColors.primary.withValues(alpha: 0.16)
@@ -254,7 +237,7 @@ class _ColumnLoader extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: AppColors.surfaceRaised,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: AppColors.line),
           ),
           child: const Padding(
