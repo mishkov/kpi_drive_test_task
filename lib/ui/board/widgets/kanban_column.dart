@@ -57,21 +57,23 @@ class _KanbanColumnState extends State<KanbanColumn> {
     return DragTarget<_DragTaskPayload>(
       onWillAcceptWithDetails: (details) {
         final nextIndex = _calculateInsertIndex(details.offset);
-        final isSameSlot =
-            details.data.columnIndex == widget.columnIndex &&
-            (details.data.itemIndex == nextIndex ||
-                details.data.itemIndex + 1 == nextIndex);
+        final isSameSlot = _isSameSlot(details.data, nextIndex);
 
         setState(() {
           _hoverIndex = isSameSlot ? null : nextIndex;
         });
 
-        return !isSameSlot;
+        // Keep the current column active for same-column drags as well.
+        // Rejecting the first hover can prevent intra-column reordering.
+        return true;
       },
       onMove: (details) {
         final nextIndex = _calculateInsertIndex(details.offset);
-        if (_hoverIndex != nextIndex) {
-          setState(() => _hoverIndex = nextIndex);
+        final nextHoverIndex = _isSameSlot(details.data, nextIndex)
+            ? null
+            : nextIndex;
+        if (_hoverIndex != nextHoverIndex) {
+          setState(() => _hoverIndex = nextHoverIndex);
         }
       },
       onLeave: (_) {
@@ -83,6 +85,10 @@ class _KanbanColumnState extends State<KanbanColumn> {
         final insertIndex =
             _hoverIndex ?? _calculateInsertIndex(details.offset);
         setState(() => _hoverIndex = null);
+        if (_isSameSlot(details.data, insertIndex)) {
+          return;
+        }
+
         widget.onMove(
           details.data.columnIndex,
           details.data.itemIndex,
@@ -163,6 +169,12 @@ class _KanbanColumnState extends State<KanbanColumn> {
     }
 
     return widget.column.tasks.length;
+  }
+
+  bool _isSameSlot(_DragTaskPayload payload, int insertIndex) {
+    return payload.columnIndex == widget.columnIndex &&
+        (payload.itemIndex == insertIndex ||
+            payload.itemIndex + 1 == insertIndex);
   }
 }
 
