@@ -23,26 +23,47 @@ class BoardContent extends StatelessWidget {
       return const EmptyBoardState();
     }
 
-    return ListView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.all(12),
+    return Stack(
       children: [
-        for (
-          var columnIndex = 0;
-          columnIndex < columns.length;
-          columnIndex++
-        ) ...[
-          SizedBox(
-            width: 328,
-            child: KanbanColumn(
-              column: columns[columnIndex],
-              columnIndex: columnIndex,
-              isLoading: isLoading,
-              onMove: onMove,
+        IgnorePointer(
+          ignoring: isLoading,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.all(12),
+            children: [
+              for (
+                var columnIndex = 0;
+                columnIndex < columns.length;
+                columnIndex++
+              ) ...[
+                SizedBox(
+                  width: 328,
+                  child: KanbanColumn(
+                    column: columns[columnIndex],
+                    columnIndex: columnIndex,
+                    isLoading: isLoading,
+                    onMove: onMove,
+                  ),
+                ),
+                if (columnIndex < columns.length - 1) const SizedBox(width: 8),
+              ],
+            ],
+          ),
+        ),
+        if (isLoading)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Container(
+                margin: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  color: Colors.grey.withValues(alpha: 0.22),
+                ),
+                alignment: Alignment.center,
+                child: CircularProgressIndicator.adaptive(),
+              ),
             ),
           ),
-          if (columnIndex < columns.length - 1) const SizedBox(width: 8),
-        ],
       ],
     );
   }
