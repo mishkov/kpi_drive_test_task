@@ -1,4 +1,3 @@
-import 'package:drag_and_drop_lists/drag_and_drop_lists.dart';
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_colors.dart';
@@ -35,41 +34,40 @@ class BoardContent extends StatelessWidget {
             borderRadius: BorderRadius.circular(28),
             border: Border.all(color: AppColors.line),
           ),
-          child: DragAndDropLists(
-            children: [
-              for (final column in columns)
-                KanbanColumn(column: column, isLoading: isLoading),
-            ],
-            onItemReorder: (oldItem, oldList, newItem, newList) {
-              onMove(oldList, oldItem, newList, newItem);
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final columnHeight = constraints.maxHeight.isFinite
+                  ? constraints.maxHeight - 24
+                  : 640.0;
+
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (
+                      var columnIndex = 0;
+                      columnIndex < columns.length;
+                      columnIndex++
+                    ) ...[
+                      SizedBox(
+                        width: 328,
+                        height: columnHeight,
+                        child: KanbanColumn(
+                          column: columns[columnIndex],
+                          columnIndex: columnIndex,
+                          isLoading: isLoading,
+                          onMove: onMove,
+                        ),
+                      ),
+                      if (columnIndex < columns.length - 1)
+                        const SizedBox(width: 12),
+                    ],
+                  ],
+                ),
+              );
             },
-            onListReorder: (oldList, newList) {},
-            listPadding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-            itemDivider: const SizedBox(height: 12),
-            listInnerDecoration: const BoxDecoration(color: Colors.transparent),
-            listDecoration: BoxDecoration(
-              color: AppColors.surfaceMuted.withValues(alpha: 0.96),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: AppColors.line),
-            ),
-            itemDragHandle: const DragHandle(
-              verticalAlignment: DragHandleVerticalAlignment.center,
-              child: SizedBox.shrink(),
-            ),
-            lastItemTargetHeight: 24,
-            addLastItemTargetHeightToTop: true,
-            axis: Axis.horizontal,
-            listWidth: 328,
-            listDraggingWidth: 328,
-            removeTopPadding: true,
-            listGhost: const SizedBox.shrink(),
-            itemGhost: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.primary, width: 1.5),
-                color: AppColors.surfaceRaised.withValues(alpha: 0.8),
-              ),
-            ),
           ),
         ),
       ),

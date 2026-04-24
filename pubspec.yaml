@@ -10,7 +10,6 @@ dependencies:
   flutter:
     sdk: flutter
   collection: ^1.19.1
-  drag_and_drop_lists: ^0.4.2
   equatable: ^2.0.7
   flutter_bloc: ^9.1.1
   google_fonts: ^6.3.0
