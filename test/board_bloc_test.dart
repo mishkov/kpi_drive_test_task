@@ -54,24 +54,89 @@ void main() {
       ],
     );
   });
+
+  test('reloads board from server after persist failure', () async {
+    final initialTasks = [
+      const TaskItem(
+        id: 1,
+        historyId: 101,
+        parentId: 10,
+        parentName: 'Column',
+        name: 'First',
+        order: 1,
+      ),
+      const TaskItem(
+        id: 2,
+        historyId: 102,
+        parentId: 10,
+        parentName: 'Column',
+        name: 'Second',
+        order: 2,
+      ),
+    ];
+    final serverTasks = [
+      initialTasks[0],
+      initialTasks[1].copyWith(order: 1),
+    ];
+
+    final repository = _FakeBoardRepository(
+      initialTasks,
+      subsequentFetchTasks: serverTasks,
+      persistError: StateError('save failed'),
+    );
+    final bloc = BoardBloc(repository: repository);
+
+    addTearDown(bloc.close);
+
+    final states = <BoardState>[];
+    final subscription = bloc.stream.listen(states.add);
+    addTearDown(subscription.cancel);
+
+    bloc.add(const BoardRequested());
+    await repository.fetchCompleter.future;
+
+    bloc.add(
+      const BoardTaskMoved(
+        oldColumnIndex: 0,
+        oldItemIndex: 1,
+        newColumnIndex: 0,
+        newItemIndex: 0,
+      ),
+    );
+    await repository.persistCompleter.future;
+    await pumpEventQueue();
+
+    expect(repository.fetchCount, 2);
+    expect(states.last.allTasks, serverTasks);
+    expect(states.last.isSaving, isFalse);
+    expect(states.last.message, contains('Доска обновлена с сервера.'));
+  });
 }
 
 class _FakeBoardRepository implements BoardRepository {
-  _FakeBoardRepository(this._tasks);
+  _FakeBoardRepository(
+    this._tasks, {
+    this.subsequentFetchTasks,
+    this.persistError,
+  });
 
   final List<TaskItem> _tasks;
+  final List<TaskItem>? subsequentFetchTasks;
+  final Object? persistError;
   final fetchCompleter = Completer<void>();
   final persistCompleter = Completer<void>();
 
   List<TaskItem>? persistPreviousTasks;
   List<TaskItem>? persistNextTasks;
+  int fetchCount = 0;
 
   @override
   Future<List<TaskItem>> fetchTasks({required DateTimeRangeValue range}) async {
+    fetchCount += 1;
     if (!fetchCompleter.isCompleted) {
       fetchCompleter.complete();
     }
-    return _tasks;
+    return fetchCount == 1 ? _tasks : (subsequentFetchTasks ?? _tasks);
   }
 
   @override
@@ -85,6 +150,9 @@ class _FakeBoardRepository implements BoardRepository {
     persistNextTasks = nextTasks;
     if (!persistCompleter.isCompleted) {
       persistCompleter.complete();
+    }
+    if (persistError != null) {
+      throw persistError!;
     }
   }
 }

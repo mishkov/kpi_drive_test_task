@@ -79,6 +79,7 @@ class BoardBloc extends Bloc<BoardEvent, BoardState> {
       return;
     }
 
+    final range = _rangeValue(state.range);
     final previousTasks = state.allTasks;
     final nextTasks = _moveTask(
       columns: state.columns,
@@ -112,20 +113,38 @@ class BoardBloc extends Bloc<BoardEvent, BoardState> {
         previousTasks: previousTasks,
         nextTasks: nextTasks,
         movedTaskId: movedTaskId,
-        range: _rangeValue(state.range),
+        range: range,
       );
 
       emit(state.copyWith(isSaving: false, message: 'Изменения сохранены.'));
     } catch (error) {
       _logBoardError('Failed to persist board changes', error);
-      emit(
-        state.copyWith(
-          columns: _buildColumns(state.allTasks),
-          allTasks: state.allTasks,
-          isSaving: false,
-          message: 'Не удалось сохранить изменения:\n${_humanizeError(error)}',
-        ),
-      );
+      final errorMessage = _humanizeError(error);
+
+      try {
+        final syncedTasks = await _repository.fetchTasks(range: range);
+        emit(
+          state.copyWith(
+            status: BoardStatus.success,
+            columns: _buildColumns(syncedTasks),
+            allTasks: syncedTasks,
+            isSaving: false,
+            message:
+                'Не удалось сохранить изменения:\n$errorMessage\n\nДоска обновлена с сервера.',
+          ),
+        );
+      } catch (reloadError) {
+        _logBoardError('Failed to reload board after save error', reloadError);
+        emit(
+          state.copyWith(
+            status: BoardStatus.success,
+            columns: _buildColumns(previousTasks),
+            allTasks: previousTasks,
+            isSaving: false,
+            message: 'Не удалось сохранить изменения:\n$errorMessage',
+          ),
+        );
+      }
     }
   }
 
