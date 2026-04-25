@@ -30,12 +30,9 @@ class BoardApiClient {
 
     final response = await _sendGet(path: path, query: query);
 
-    final map = _decode(response, path: path, requestFields: query);
-    _ensureSuccess(
-      map,
+    final map = _validateResponse(
+      response,
       path: path,
-      statusCode: response.statusCode,
-      responseBody: response.body,
       requestFields: query,
     );
 
@@ -66,12 +63,9 @@ class BoardApiClient {
     };
 
     final response = await _sendGet(path: path, query: query);
-    final map = _decode(response, path: path, requestFields: query);
-    _ensureSuccess(
-      map,
+    final map = _validateResponse(
+      response,
       path: path,
-      statusCode: response.statusCode,
-      responseBody: response.body,
       requestFields: query,
     );
 
@@ -145,12 +139,9 @@ class BoardApiClient {
 
     final response = await _sendFormData(path: path, fields: fields);
 
-    final map = _decode(response, path: path, requestFields: fields);
-    _ensureSuccess(
-      map,
+    _validateResponse(
+      response,
       path: path,
-      statusCode: response.statusCode,
-      responseBody: response.body,
       requestFields: fields,
     );
   }
@@ -244,25 +235,25 @@ class BoardApiClient {
     }
   }
 
-  Map<String, dynamic> _decode(
+  Map<String, dynamic> _validateResponse(
     http.Response response, {
     String? path,
     Map<String, String>? requestFields,
   }) {
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw ApiException(
-        message: 'Сервер вернул код ${response.statusCode}.',
-        path: path,
-        statusCode: response.statusCode,
-        responseBody: response.body,
-        requestFields: requestFields,
-      );
-    }
-
     final dynamic decoded;
     try {
       decoded = jsonDecode(response.body);
     } catch (_) {
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw ApiException(
+          message: _httpErrorMessage(response),
+          path: path,
+          statusCode: response.statusCode,
+          responseBody: response.body,
+          requestFields: requestFields,
+        );
+      }
+
       throw ApiException(
         message: 'Не удалось разобрать JSON ответа сервера.',
         path: path,
@@ -283,6 +274,16 @@ class BoardApiClient {
     }
 
     if (decoded is! Map<String, dynamic>) {
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw ApiException(
+          message: _httpErrorMessage(response),
+          path: path,
+          statusCode: response.statusCode,
+          responseBody: response.body,
+          requestFields: requestFields,
+        );
+      }
+
       throw ApiException(
         message: 'Неожиданный формат ответа сервера.',
         path: path,
@@ -291,6 +292,32 @@ class BoardApiClient {
         requestFields: requestFields,
       );
     }
+
+    final serverMessages = _extractServerMessages(decoded);
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final serverMessage = serverMessages.error ??
+          serverMessages.warning ??
+          serverMessages.info;
+      throw ApiException(
+        message: serverMessage ?? _httpErrorMessage(response),
+        path: path,
+        statusCode: response.statusCode,
+        responseBody: response.body,
+        requestFields: requestFields,
+        serverError: serverMessages.error,
+        serverWarning: serverMessages.warning,
+        serverInfo: serverMessages.info,
+      );
+    }
+
+    _ensureSuccess(
+      decoded,
+      path: path,
+      statusCode: response.statusCode,
+      responseBody: response.body,
+      requestFields: requestFields,
+    );
 
     return decoded;
   }
@@ -321,10 +348,10 @@ class BoardApiClient {
       return;
     }
 
-    final messages = map['MESSAGES'] as Map<String, dynamic>?;
-    final error = messages?['error']?.toString();
-    final warning = messages?['warning']?.toString();
-    final info = messages?['info']?.toString();
+    final messages = _extractServerMessages(map);
+    final error = messages.error;
+    final warning = messages.warning;
+    final info = messages.info;
 
     throw ApiException(
       message: error?.isNotEmpty == true ? error! : 'Операция не выполнена.',
@@ -337,6 +364,63 @@ class BoardApiClient {
       serverInfo: info,
     );
   }
+
+  _ServerMessages _extractServerMessages(Map<String, dynamic> map) {
+    final rawMessages = map['MESSAGES'];
+    if (rawMessages is! Map<String, dynamic>) {
+      return const _ServerMessages();
+    }
+
+    return _ServerMessages(
+      error: _stringifyServerMessage(rawMessages['error']),
+      warning: _stringifyServerMessage(rawMessages['warning']),
+      info: _stringifyServerMessage(rawMessages['info']),
+    );
+  }
+
+  String? _stringifyServerMessage(dynamic value) {
+    if (value == null) {
+      return null;
+    }
+
+    if (value is String) {
+      final normalized = value.trim();
+      return normalized.isEmpty ? null : normalized;
+    }
+
+    if (value is Iterable) {
+      final parts = value
+          .map(_stringifyServerMessage)
+          .whereType<String>()
+          .where((part) => part.isNotEmpty)
+          .toList(growable: false);
+      if (parts.isEmpty) {
+        return null;
+      }
+
+      return parts.join('\n');
+    }
+
+    final normalized = value.toString().trim();
+    return normalized.isEmpty ? null : normalized;
+  }
+
+  String _httpErrorMessage(http.Response response) {
+    final body = response.body.trim();
+    if (body.isEmpty) {
+      return 'Сервер вернул код ${response.statusCode}.';
+    }
+
+    return 'Сервер вернул код ${response.statusCode}: $body';
+  }
+}
+
+class _ServerMessages {
+  const _ServerMessages({this.error, this.warning, this.info});
+
+  final String? error;
+  final String? warning;
+  final String? info;
 }
 
 class DateTimeRangeValue {
