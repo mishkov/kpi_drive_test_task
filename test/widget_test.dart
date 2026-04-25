@@ -15,6 +15,7 @@ void main() {
               id: 42,
               historyId: 420,
               parentId: 7,
+              parentName: 'Продажи',
               name: 'Подготовить демонстрацию',
               order: 3,
             ),

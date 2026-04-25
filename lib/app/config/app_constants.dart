@@ -8,5 +8,5 @@ class AppConstants {
   static const periodKey = 'month';
   static const behaviourKey = 'task,kpi_task';
   static const responseFields =
-      'name,indicator_to_mo_id,indicator_to_mo_hst_id,parent_id,order';
+      'name,indicator_to_mo_id,indicator_to_mo_hst_id,parent_id,parent_name,order';
 }

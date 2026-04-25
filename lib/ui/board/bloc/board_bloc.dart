@@ -153,15 +153,13 @@ class BoardBloc extends Bloc<BoardEvent, BoardState> {
         return a.id.compareTo(b.id);
       });
 
-    final titleByTaskId = {for (final task in sortedTasks) task.id: task.name};
-
     return sortedTasks
         .groupListsBy((task) => task.parentId)
         .entries
         .map(
           (entry) => BoardColumn(
             id: entry.key,
-            title: titleByTaskId[entry.key] ?? 'Папка ${entry.key}',
+            title: entry.value.first.parentName,
             tasks: entry.value,
           ),
         )
@@ -203,7 +201,10 @@ class BoardBloc extends Bloc<BoardEvent, BoardState> {
     final destinationColumn = columns[newColumnIndex];
 
     final removedTask = sourceItems.removeAt(oldItemIndex);
-    final adjustedTask = removedTask.copyWith(parentId: destinationColumn.id);
+    final adjustedTask = removedTask.copyWith(
+      parentId: destinationColumn.id,
+      parentName: destinationColumn.title,
+    );
 
     var insertIndex = newItemIndex;
     if (oldColumnIndex == newColumnIndex && oldItemIndex < newItemIndex) {
@@ -221,6 +222,7 @@ class BoardBloc extends Bloc<BoardEvent, BoardState> {
         rebuilt.add(
           items[itemIndex].copyWith(
             parentId: columnParentId,
+            parentName: columns[columnIndex].title,
             order: itemIndex + 1,
           ),
         );
