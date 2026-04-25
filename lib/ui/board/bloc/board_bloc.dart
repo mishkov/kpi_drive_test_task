@@ -79,6 +79,7 @@ class BoardBloc extends Bloc<BoardEvent, BoardState> {
       return;
     }
 
+    final previousTasks = state.allTasks;
     final nextTasks = _moveTask(
       columns: state.columns,
       oldColumnIndex: event.oldColumnIndex,
@@ -108,7 +109,7 @@ class BoardBloc extends Bloc<BoardEvent, BoardState> {
 
     try {
       await _repository.persistBoardChanges(
-        previousTasks: state.allTasks,
+        previousTasks: previousTasks,
         nextTasks: nextTasks,
         movedTaskId: movedTaskId,
         range: _rangeValue(state.range),
