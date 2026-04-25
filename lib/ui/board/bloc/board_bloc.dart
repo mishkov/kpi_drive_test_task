@@ -35,7 +35,6 @@ class BoardBloc extends Bloc<BoardEvent, BoardState> {
       final tasks = await _repository.fetchTasks(
         range: _rangeValue(state.range),
       );
-      await Future.delayed(const Duration(milliseconds: 3000));
       emit(
         state.copyWith(
           status: BoardStatus.success,
