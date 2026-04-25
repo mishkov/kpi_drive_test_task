@@ -172,7 +172,7 @@ class BoardBloc extends Bloc<BoardEvent, BoardState> {
         });
   }
 
-  List<TaskItem>? _moveTask({
+  static List<TaskItem>? _moveTask({
     required List<BoardColumn> columns,
     required int oldColumnIndex,
     required int oldItemIndex,
