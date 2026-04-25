@@ -4,17 +4,17 @@ import 'task_item.dart';
 
 class BoardColumn extends Equatable {
   const BoardColumn({
-    required this.parentId,
+    required this.id,
     required this.title,
     required this.tasks,
   });
 
-  final int parentId;
+  final int id;
   final String title;
   final List<TaskItem> tasks;
 
   int get tasksCount => tasks.length;
 
   @override
-  List<Object?> get props => [parentId, title, tasks];
+  List<Object?> get props => [id, title, tasks];
 }

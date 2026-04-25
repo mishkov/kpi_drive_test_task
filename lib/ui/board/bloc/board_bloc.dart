@@ -160,7 +160,7 @@ class BoardBloc extends Bloc<BoardEvent, BoardState> {
         .entries
         .map(
           (entry) => BoardColumn(
-            parentId: entry.key,
+            id: entry.key,
             title: titleByTaskId[entry.key] ?? 'Папка ${entry.key}',
             tasks: entry.value,
           ),
@@ -203,9 +203,7 @@ class BoardBloc extends Bloc<BoardEvent, BoardState> {
     final destinationColumn = columns[newColumnIndex];
 
     final removedTask = sourceItems.removeAt(oldItemIndex);
-    final adjustedTask = removedTask.copyWith(
-      parentId: destinationColumn.parentId,
-    );
+    final adjustedTask = removedTask.copyWith(parentId: destinationColumn.id);
 
     var insertIndex = newItemIndex;
     if (oldColumnIndex == newColumnIndex && oldItemIndex < newItemIndex) {
@@ -217,7 +215,7 @@ class BoardBloc extends Bloc<BoardEvent, BoardState> {
 
     final rebuilt = <TaskItem>[];
     for (var columnIndex = 0; columnIndex < columns.length; columnIndex++) {
-      final columnParentId = columns[columnIndex].parentId;
+      final columnParentId = columns[columnIndex].id;
       final items = mutableColumns[columnIndex];
       for (var itemIndex = 0; itemIndex < items.length; itemIndex++) {
         rebuilt.add(
