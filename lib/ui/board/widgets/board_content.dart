@@ -8,12 +8,14 @@ class BoardContent extends StatelessWidget {
   const BoardContent({
     required this.columns,
     required this.isLoading,
+    required this.isSaving,
     required this.onMove,
     super.key,
   });
 
   final List<BoardColumn> columns;
   final bool isLoading;
+  final bool isSaving;
   final void Function(int oldColumn, int oldItem, int newColumn, int newItem)
   onMove;
 
@@ -26,7 +28,7 @@ class BoardContent extends StatelessWidget {
     return Stack(
       children: [
         IgnorePointer(
-          ignoring: isLoading,
+          ignoring: isLoading || isSaving,
           child: ListView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.all(12),
@@ -42,6 +44,7 @@ class BoardContent extends StatelessWidget {
                     column: columns[columnIndex],
                     columnIndex: columnIndex,
                     isLoading: isLoading,
+                    isSaving: isSaving,
                     onMove: onMove,
                   ),
                 ),
@@ -50,14 +53,14 @@ class BoardContent extends StatelessWidget {
             ],
           ),
         ),
-        if (isLoading)
+        if (isLoading || isSaving)
           Positioned.fill(
             child: IgnorePointer(
               child: Container(
                 margin: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
-                  color: Colors.grey.withValues(alpha: 0.22),
+                  color: Colors.grey.withValues(alpha: 0.5),
                 ),
                 alignment: Alignment.center,
                 child: CircularProgressIndicator.adaptive(),

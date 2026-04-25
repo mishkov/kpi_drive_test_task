@@ -12,6 +12,7 @@ class KanbanColumn extends StatefulWidget {
     required this.column,
     required this.columnIndex,
     required this.isLoading,
+    required this.isSaving,
     required this.onMove,
     super.key,
   });
@@ -19,6 +20,7 @@ class KanbanColumn extends StatefulWidget {
   final BoardColumn column;
   final int columnIndex;
   final bool isLoading;
+  final bool isSaving;
   final void Function(int oldColumn, int oldItem, int newColumn, int newItem)
   onMove;
 
@@ -54,8 +56,17 @@ class _KanbanColumnState extends State<KanbanColumn> {
 
   @override
   Widget build(BuildContext context) {
+    final isInteractionEnabled = !widget.isLoading && !widget.isSaving;
+
     return DragTarget<_DragTaskPayload>(
       onWillAcceptWithDetails: (details) {
+        if (!isInteractionEnabled) {
+          if (_hoverIndex != null) {
+            setState(() => _hoverIndex = null);
+          }
+          return false;
+        }
+
         final nextIndex = _calculateInsertIndex(details.offset);
         final isSameSlot = _isSameSlot(details.data, nextIndex);
 
@@ -68,6 +79,9 @@ class _KanbanColumnState extends State<KanbanColumn> {
         return true;
       },
       onMove: (details) {
+        if (!isInteractionEnabled) {
+          return;
+        }
         final nextIndex = _calculateInsertIndex(details.offset);
         final nextHoverIndex = _isSameSlot(details.data, nextIndex)
             ? null
@@ -82,6 +96,11 @@ class _KanbanColumnState extends State<KanbanColumn> {
         }
       },
       onAcceptWithDetails: (details) {
+        if (!isInteractionEnabled) {
+          setState(() => _hoverIndex = null);
+          return;
+        }
+
         final insertIndex =
             _hoverIndex ?? _calculateInsertIndex(details.offset);
         setState(() => _hoverIndex = null);
@@ -134,6 +153,7 @@ class _KanbanColumnState extends State<KanbanColumn> {
                         task: task,
                         columnIndex: widget.columnIndex,
                         itemIndex: itemIndex,
+                        enabled: isInteractionEnabled,
                       ),
                     );
                   }, childCount: widget.column.tasks.length * 2 + 1),
@@ -234,14 +254,20 @@ class _DraggableTaskCard extends StatelessWidget {
     required this.task,
     required this.columnIndex,
     required this.itemIndex,
+    required this.enabled,
   });
 
   final TaskItem task;
   final int columnIndex;
   final int itemIndex;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
+    if (!enabled) {
+      return TaskCard(task: task);
+    }
+
     final payload = _DragTaskPayload(
       task: task,
       columnIndex: columnIndex,

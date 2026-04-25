@@ -31,6 +31,7 @@ class BoardView extends StatelessWidget {
               child: BoardContent(
                 columns: state.columns,
                 isLoading: state.isLoading,
+                isSaving: state.isSaving,
                 onMove: onMove,
               ),
             ),
