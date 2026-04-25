@@ -215,12 +215,12 @@ class BoardBloc extends Bloc<BoardEvent, BoardState> {
 
     final rebuilt = <TaskItem>[];
     for (var columnIndex = 0; columnIndex < columns.length; columnIndex++) {
-      final columnParentId = columns[columnIndex].id;
+      final columnId = columns[columnIndex].id;
       final items = mutableColumns[columnIndex];
       for (var itemIndex = 0; itemIndex < items.length; itemIndex++) {
         rebuilt.add(
           items[itemIndex].copyWith(
-            parentId: columnParentId,
+            parentId: columnId,
             parentName: columns[columnIndex].title,
             order: itemIndex + 1,
           ),
